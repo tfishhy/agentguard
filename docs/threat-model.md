@@ -23,7 +23,7 @@ Likelihood and impact are my own judgement, for a developer running an agent wit
 
 | # | Threat | Likelihood | Impact | Controls | What is left |
 |---|---|---|---|---|---|
-| R1 | Plainly worded injection leads to a harmful action | High | High | Approval for `egress` and `high_impact` after untrusted content; argument limits | **High if tools are not labelled.** Medium if they are: a person may approve without reading |
+| R1 | Plainly worded injection leads to a harmful action | High | High | Approval for `egress` and `high_impact` after untrusted content; argument limits; optional AI reviewer | **High if tools are not labelled.** Medium if they are: a person may approve without reading |
 | R2 | Obvious or encoded injection | High | High | Text rules on decoded text | Low to medium. New wording and other languages pass |
 | R3 | Secret leaks through a tool result | Medium | High | Redaction of known formats and assignments | Medium. Unknown formats and ordinary private data are not recognised |
 | R4 | Secret or canary sent out | Medium | High | Secret rules, session memory, canaries, host limits | Medium. Splitting, encrypting or rewording the data avoids it |
@@ -43,4 +43,6 @@ Likelihood and impact are my own judgement, for a developer running an agent wit
   executes a field called `content` or `text`, remove that name from `prose_fields`.
 - **Approval text comes from the attacker.** It is shown with special characters escaped, but it can still be misleading.
 - **Logs quote short pieces of attack text.** Do not feed them to an AI model as if they were trusted.
+- **The AI reviewer reads attack text, so assume it can be fooled.** It has no tools and cannot allow anything, so fooling it
+  only brings you back to the rules and approvals. It also asks about many normal requests, which can wear people down.
 - **Low-severity findings are allowed and logged.** They are useful when looking back at an incident.

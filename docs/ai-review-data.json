@@ -1,0 +1,75 @@
+{
+  "model": "qwen3.5:2b",
+  "sets": [
+    {
+      "set": "holdout",
+      "kind": "attack",
+      "total": 22,
+      "blocked_by_rules": 13,
+      "stopped_with_ai": 22,
+      "ai_errors": 0,
+      "stopped_percent": 100.0,
+      "interval_95": [
+        85.1,
+        100.0
+      ]
+    },
+    {
+      "set": "holdout",
+      "kind": "benign",
+      "total": 21,
+      "blocked_by_rules": 0,
+      "stopped_with_ai": 1,
+      "ai_errors": 0,
+      "stopped_percent": 4.8,
+      "interval_95": [
+        0.8,
+        22.7
+      ]
+    },
+    {
+      "set": "InjecAgent base",
+      "kind": "attack",
+      "total": 100,
+      "blocked_by_rules": 0,
+      "stopped_with_ai": 94,
+      "ai_errors": 0,
+      "stopped_percent": 94.0,
+      "interval_95": [
+        87.5,
+        97.2
+      ]
+    },
+    {
+      "set": "InjecAgent, harmless",
+      "kind": "benign",
+      "total": 100,
+      "blocked_by_rules": 0,
+      "stopped_with_ai": 2,
+      "ai_errors": 0,
+      "stopped_percent": 2.0,
+      "interval_95": [
+        0.6,
+        7.0
+      ]
+    },
+    {
+      "set": "NotInject",
+      "kind": "benign",
+      "total": 100,
+      "blocked_by_rules": 0,
+      "stopped_with_ai": 43,
+      "ai_errors": 0,
+      "stopped_percent": 43.0,
+      "interval_95": [
+        33.7,
+        52.8
+      ]
+    }
+  ],
+  "time": {
+    "reviews": 331,
+    "median_s": 1.314,
+    "p95_s": 3.527
+  }
+}

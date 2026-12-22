@@ -8,7 +8,7 @@ AI agents read untrusted text (web pages, emails, tickets) and can also act (sen
 controls the text can try to steer the actions. AgentGuard is a local firewall that sits between an MCP client and one
 MCP server, inspects every message in both directions, applies a policy and records what it did.
 
-It works with no API key, no model and no network access of its own.
+It works with no API key, no model and no network access of its own. An optional local model can add a second opinion.
 
 **Not goals for v0.1:** a dashboard, a hosted service, a machine-learning classifier, inspecting the user's own chat.
 
@@ -108,8 +108,19 @@ Text rules can be reworded around, so there is a second control that does not re
 
 This follows ATLAS mitigation AML.M0030, restricting tool use after untrusted data enters the context.
 
-### 6.5 Later: a model classifier
-A local classifier could add a finding like any rule. It could only make decisions stricter, never looser. Not built.
+### 6.5 Optional AI reviewer (`reviewer.py`)
+
+A small local model reads tool results that the rules did not already block, and answers in a fixed JSON form: a one-sentence
+explanation and "safe" or "suspicious".
+
+- **Read-only.** It gets text and no tools. Known secrets are removed first. Only loopback addresses are accepted, and
+  Ollama's hosted models are refused, so text stays on the computer.
+- **Stricter only.** "Suspicious" adds finding AG-AI-001 (ask by default). "Safe" changes nothing.
+- **Its words are not trusted.** The explanation can repeat attack text. People see it in the log and the approval; the main
+  model never does.
+- **Failure.** No answer, a slow answer or an unusable one is finding AG-AI-002 (ask by default).
+- **Scope.** By default only results from tools labelled `untrusted_source`. Tool descriptions and arguments are not reviewed.
+- **Cost.** Answers from one stdio server are handled in order, so a review delays the answers behind it.
 
 ## 7. Policy
 

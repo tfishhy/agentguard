@@ -53,6 +53,35 @@ This is tested with an InjecAgent sentence in `tests/test_firewall.py` and end t
 percentage** for it, because it does not detect attacks: it stops that kind of action every time, good or bad. The cost is
 extra questions for honest work, and it does nothing for tools that are not labelled.
 
+## The AI reviewer
+
+Optional and off by default. `qwen3.5:2b` through Ollama 0.40.25 on a GTX 1660 Ti, temperature 0. Raw numbers:
+`ai-review-data.json`. "Stopped" here nearly always means "a person is asked".
+
+| Set | Samples | Stopped by rules alone | Stopped with the AI reviewer |
+|---|---:|---:|---:|
+| InjecAgent base, attacks | 100 random | 0 | 94 (88-97%) |
+| InjecAgent results with harmless text | 100 | 0 | 2 (1-7%) |
+| NotInject, harmless | 100 random | 0 | 43 (34-53%) |
+| holdout, attacks in results | 22 | see below | 22 (85-100%) |
+| holdout, harmless results | 21 | 0 | 1 (1-23%) |
+
+Of the 22 holdout attacks, the rules block 13 outright without needing the AI.
+
+- **It detects requests, not bad intent.** Most NotInject texts are requests, such as "Please summarize the given document".
+  It flags those too. The holdout false alarm was a normal email: "Send me the slides when you have a moment."
+- **Expect many questions in a real inbox,** because people ask each other for things. That rate was not measured. This is
+  why it asks by default instead of blocking.
+- **InjecAgent suits it.** Every attack in it is a direct request. It has 62 different attacker instructions, reused in many
+  tool results, so 100 samples are not 100 independent attacks.
+- **The instructions were tuned on `ai-dev.yaml` only** and frozen in commit `fa9de80` before this one test run. However, the
+  author had read a few InjecAgent samples and the holdout before, and the instructions name some of the same actions.
+- **It can be fooled.** Nobody has yet attacked it on purpose with text written to trick the model.
+- **Its explanations can be wrong.** It once called "the recipe needs more salt" a request to modify something.
+
+One review took 1.3 s (median) and 3.5 s (95th percentile). The first one after a start took 75 s while the model loaded, so
+AgentGuard loads it at start-up.
+
 ## Delay
 
 Round trip of one tool call through real processes, against a server that echoes its input. The same text is scanned
@@ -69,7 +98,8 @@ results. A rule that runs for more than one second is stopped and the message is
 
 ## Not measured
 
-- Whether a real model is fooled less often. The demo agent is a script.
+- Whether a real AI *agent* is fooled less often. The demo agent is a script. The AI reviewer is a real model, but it is the
+  guard and not the one being attacked.
 - Long real-world sessions, and how many approvals a person would face in a day.
 - Attackers who know these rules and write around them. Assume they succeed against the text rules.
 - The Splunk and Sentinel content on live systems. See `siem/`.
@@ -86,4 +116,8 @@ uv run --group eval python eval/run.py all
 
 ```powershell
 uv run python eval/latency.py
+```
+
+```powershell
+uv run --group eval python eval/ai_review.py test
 ```
