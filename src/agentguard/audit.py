@@ -85,6 +85,9 @@ class AuditLog:
                 "enforced": enforced,
                 "severity": severity,
                 "session": self.session,
+                # The same facts as flat text, because SIEM products disagree about how to search inside lists.
+                "rules": ",".join(f.rule_id for f in findings),
+                "categories": ",".join(sorted({f.category for f in findings})),
                 "findings": [
                     {
                         "rule": f.rule_id,

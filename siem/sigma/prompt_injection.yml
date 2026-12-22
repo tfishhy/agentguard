@@ -1,0 +1,30 @@
+title: AgentGuard Stopped Prompt Injection
+id: 6d0a5c0e-5c0b-4c57-9f43-0b6f0d8f3a11
+status: experimental
+description: A tool returned text that tries to give the AI agent new instructions.
+references:
+  - https://owasp.org/projects/mcp-top-10
+author: tfishhy
+date: 2026-12-22
+tags:
+  - attack.initial-access
+logsource:
+  product: agentguard
+  service: security
+detection:
+  selection:
+    event.action:
+      - tool_result
+      - response
+      - server_instructions
+      - server_message
+    agentguard.outcome:
+      - block
+      - ask
+    agentguard.categories|contains:
+      - prompt_injection
+      - hidden_text
+  condition: selection
+falsepositives:
+  - Documents that quote injection text, such as security articles
+level: high

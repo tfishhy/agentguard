@@ -1,0 +1,22 @@
+title: AgentGuard Could Not Inspect A Message
+id: f5e4d3c2-7b8a-4c9d-8e1f-2a3b4c5d6e55
+status: experimental
+description: Inspection failed or a message was malformed. The message was blocked, but someone may be probing the firewall.
+references:
+  - https://owasp.org/projects/mcp-top-10
+author: tfishhy
+date: 2026-12-22
+tags:
+  - attack.stealth
+logsource:
+  product: agentguard
+  service: security
+detection:
+  selection:
+    event.action:
+      - inspection_failed
+      - message_rejected
+  condition: selection
+falsepositives:
+  - MCP servers that print debug text to standard output
+level: medium

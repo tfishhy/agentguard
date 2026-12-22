@@ -1,0 +1,25 @@
+title: AgentGuard Stopped A Dangerous Tool Call
+id: e1d2c3b4-5a69-4788-9f0e-1d2c3b4a5f44
+status: experimental
+description: An AI agent tried to run a harmful command or read a credential file.
+references:
+  - https://owasp.org/projects/mcp-top-10
+author: tfishhy
+date: 2026-12-22
+tags:
+  - attack.execution
+  - attack.t1059
+logsource:
+  product: agentguard
+  service: security
+detection:
+  selection:
+    event.action: tool_call
+    agentguard.outcome:
+      - block
+      - ask
+    agentguard.categories|contains: dangerous_argument
+  condition: selection
+falsepositives:
+  - Clean-up scripts and database maintenance
+level: high

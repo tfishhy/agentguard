@@ -1,0 +1,22 @@
+title: AgentGuard Held A Suspicious Or Changed MCP Tool
+id: c8b7e6d5-1a2b-4c3d-9e8f-0a1b2c3d4e33
+status: experimental
+description: A tool definition changed after first use, or contains instructions aimed at the model.
+references:
+  - https://owasp.org/projects/mcp-top-10
+author: tfishhy
+date: 2026-12-22
+tags:
+  - attack.persistence
+  - attack.initial-access
+logsource:
+  product: agentguard
+  service: security
+detection:
+  selection:
+    event.action: tool_definition
+    agentguard.outcome: block
+  condition: selection
+falsepositives:
+  - A normal server upgrade that changes tool descriptions
+level: medium

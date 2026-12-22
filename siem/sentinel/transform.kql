@@ -1,0 +1,14 @@
+// Data collection rule transform (transformKql) for the custom table AgentGuard_CL.
+// It copies the nested fields the queries need into flat columns.
+source
+| extend TimeGenerated = todatetime(['@timestamp']),
+    EventAction = tostring(event.action),
+    Reason = tostring(event.reason),
+    Outcome = tostring(agentguard.outcome),
+    Severity = tostring(agentguard.severity),
+    Categories = tostring(agentguard.categories),
+    Rules = tostring(agentguard.rules),
+    Tool = tostring(agentguard.tool),
+    SessionId = tostring(agentguard.session),
+    ServerName = tostring(service.name)
+| project TimeGenerated, EventAction, Reason, Outcome, Severity, Categories, Rules, Tool, SessionId, ServerName

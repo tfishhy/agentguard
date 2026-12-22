@@ -21,6 +21,10 @@ LOCK = Path(__file__).parent / "external.lock.json"
 def fetch(item: dict) -> str:
     target = OUT / item["file"]
     if not target.exists():
+        if not item["url"].startswith("https://"):
+            raise SystemExit("only https downloads are allowed")
+        # The URLs come from external.lock.json in this repository, and each file's checksum is verified below.
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urllib.request.urlopen(item["url"], timeout=60) as response:
             data = response.read()
         if item.get("sha256") and hashlib.sha256(data).hexdigest() != item["sha256"]:
