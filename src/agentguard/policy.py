@@ -16,6 +16,7 @@ from typing import Any
 import regex
 import yaml
 
+from .reviewer import check_settings
 from .ruleset import CODE_RULES, SEVERITIES, Finding, load_rules
 
 ACTIONS = ("allow", "redact", "ask", "block")  # weakest to strictest
@@ -54,6 +55,17 @@ class ToolPolicy:
 
 
 @dataclass(frozen=True)
+class AiReview:
+    model: str
+    url: str
+    timeout: float
+    max_chars: int
+    tools: str
+    on_suspicious: str
+    on_error: str
+
+
+@dataclass(frozen=True)
 class Policy:
     mode: str
     tool_action: str
@@ -66,6 +78,7 @@ class Policy:
     on_changed_tool: str
     on_new_tool: str
     root: Path
+    ai_review: AiReview | None = None
 
     def for_tool(self, name: str) -> ToolPolicy:
         matched = [t for t in self.tools if fnmatch.fnmatchcase(name, t.match)]
@@ -79,6 +92,10 @@ class Policy:
         )
 
     def action_for(self, finding: Finding) -> str:
+        if self.ai_review and finding.rule_id == "AG-AI-001":
+            return self.ai_review.on_suspicious
+        if self.ai_review and finding.rule_id == "AG-AI-002":
+            return self.ai_review.on_error
         return self.detections[finding.category][finding.severity]
 
     def decide(self, findings: list[Finding]) -> str:
@@ -214,7 +231,7 @@ def parse(text: str, root: Path) -> Policy:
     _expect(data, dict, "policy")
     _keys(
         data,
-        ("version", "mode", "defaults", "detections", "tools", "canaries", "pinning", "prose_fields"),
+        ("version", "mode", "defaults", "detections", "tools", "canaries", "pinning", "prose_fields", "ai_review"),
         "policy",
     )
     if data.get("version") != 1:
@@ -256,6 +273,34 @@ def parse(text: str, root: Path) -> Policy:
         _choice(pinning.get("on_changed_tool", "block"), ("allow", "block"), "pinning.on_changed_tool"),
         _choice(pinning.get("on_new_tool", "allow"), ("allow", "block"), "pinning.on_new_tool"),
         root,
+        _ai_review(data["ai_review"]) if "ai_review" in data else None,
+    )
+
+
+def _ai_review(raw: Any) -> AiReview:
+    at = "ai_review"
+    data = _expect(raw, dict, at)
+    _keys(data, ("model", "url", "timeout_seconds", "max_chars", "tools", "on_suspicious", "on_error"), at)
+    model = _expect(data.get("model", ""), str, f"{at}.model")
+    url = _expect(data.get("url", "http://127.0.0.1:11434"), str, f"{at}.url")
+    try:
+        check_settings(model, url)
+    except ValueError as error:
+        raise PolicyError(f"{at}.{error}") from None
+    timeout = data.get("timeout_seconds", 30)
+    if isinstance(timeout, bool) or not isinstance(timeout, int | float) or not 0 < timeout <= 300:
+        raise PolicyError(f"{at}.timeout_seconds: must be between 0 and 300")
+    size = _expect(data.get("max_chars", 20_000), int, f"{at}.max_chars")
+    if size < 1:
+        raise PolicyError(f"{at}.max_chars: must be at least 1")
+    return AiReview(
+        model,
+        url,
+        float(timeout),
+        size,
+        _choice(data.get("tools", "untrusted"), ("untrusted", "all"), f"{at}.tools"),
+        _choice(data.get("on_suspicious", "ask"), ("allow", "ask", "block"), f"{at}.on_suspicious"),
+        _choice(data.get("on_error", "ask"), ("allow", "ask", "block"), f"{at}.on_error"),
     )
 
 

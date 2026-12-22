@@ -14,6 +14,7 @@ from .detect import SCORE, flatten, scan_text, walk
 from .normalize import views
 from .pins import PinStore
 from .policy import Policy, check_constraint, strictest
+from .reviewer import Reviewer, ReviewError
 from .ruleset import Finding, code_finding
 
 Message = dict[str, Any]
@@ -152,6 +153,8 @@ class Firewall:
         self.canaries = secrets.SeenValues()
         for canary in policy.canaries:
             self.canaries.add(canary, "canary")
+        ai = policy.ai_review
+        self.reviewer = Reviewer(ai.model, ai.url, ai.timeout, ai.max_chars) if ai else None
         self._lock = threading.RLock()
 
     @property
@@ -183,8 +186,10 @@ class Firewall:
 
     def from_server(self, message: Message, context: Context | None) -> Decision:
         try:
+            # Outside the lock: a model can take seconds, and calls in the other direction should not wait for it.
+            opinion = self._ai_opinion(message, context)
             with self._lock:
-                return self._server(message, context)
+                return self._server(message, context, opinion)
         except Exception as error:  # fail closed on anything
             self.failure("server", error)
             text = "the answer could not be checked, so it was blocked"
@@ -324,7 +329,28 @@ class Firewall:
 
     # ---- server to client ----
 
-    def _server(self, message: Message, context: Context | None) -> Decision:
+    def _ai_opinion(self, message: Message, context: Context | None) -> list[Finding]:
+        """Ask the optional local model about a tool result. It can only add a finding, never remove one."""
+        ai = self.policy.ai_review
+        if self.reviewer is None or context is None or context.method != "tools/call" or "method" in message:
+            return []
+        if ai.tools == "untrusted" and "untrusted_source" not in self.policy.for_tool(context.tool).labels:
+            return []
+        text = flatten(message.get("result", message.get("error")), _OPAQUE)
+        if not text.strip() or self.policy.decide(scan_text(text, "result")) == "block":
+            return []  # nothing to add
+        try:
+            review = self.reviewer.review(secrets.redact(text)[0], context.tool)
+        except ReviewError as error:
+            return [code_finding("AG-AI-002", "prompt_injection", "medium", f"The AI reviewer {error}")]
+        if not review.suspicious:
+            return []
+        # The explanation goes to people, in the log and the approval. It never goes into the reason, because that is
+        # sent to the main model and the explanation may repeat the attacker's words.
+        reason = "The AI reviewer thinks this text asks for an action"
+        return [code_finding("AG-AI-001", "prompt_injection", "medium", reason, review.explanation)]
+
+    def _server(self, message: Message, context: Context | None, opinion: list[Finding]) -> Decision:
         if "method" in message:
             return self._server_request(message)
         if context is None:
@@ -334,12 +360,13 @@ class Firewall:
                 return self._tool_list(message)
             if context.method in _HANDSHAKE:
                 return self._handshake(message, context)
-        return self._result(message, context)
+        return self._result(message, context, opinion)
 
-    def _result(self, message: Message, context: Context) -> Decision:
+    def _result(self, message: Message, context: Context, opinion: list[Finding]) -> Decision:
         rules = self.policy.for_tool(context.tool)
         body = message.get("result", message.get("error"))
         findings, clean_body = self._scan_result(body)
+        findings += opinion
         findings = [f for f in findings if f.rule_id not in rules.ignore_rules]
         if "AG-SE-001" in rules.ignore_rules:
             clean_body = body
@@ -501,6 +528,7 @@ class Firewall:
             "tool": context.tool[:200],
             "direction": direction,
             "why": [f"{f.rule_id} ({f.severity}) {f.reason}" for f in findings],
+            "ai_note": next((secrets.redact(f.excerpt)[0] for f in findings if f.rule_id == "AG-AI-001"), ""),
             "content": secrets.redact(json.dumps(payload))[0][:2000],
         }
         return Decision("ask", **no, ask=Ask(details, findings, redacted, context.tool), context=keep)

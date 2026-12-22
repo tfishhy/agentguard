@@ -53,3 +53,13 @@ tools:
   # - match: fetch_url
   #   arguments:
   #     url: {allow_hosts: ["docs.example.com", "*.wikipedia.org"]}
+
+# Optional: a small AI model on this computer gives a second opinion on tool results. It can only read, and it can make
+# a decision stricter but never looser. It needs Ollama (https://ollama.com). Remove the # signs to turn it on.
+# ai_review:
+#   model: qwen3.5:2b
+#   tools: untrusted        # which results to review: untrusted (tools labelled untrusted_source) or all
+#   on_suspicious: ask      # allow (only log), ask or block
+#   on_error: ask           # when the model is missing, too slow or gives no usable answer
+#   timeout_seconds: 30
+#   max_chars: 20000        # longer results count as an error

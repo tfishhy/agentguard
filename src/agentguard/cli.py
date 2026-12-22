@@ -14,7 +14,8 @@ from .detect import scan_text
 from .firewall import Firewall
 from .http_proxy import HttpProxy
 from .pins import PinStore
-from .ruleset import SURFACES, load_rules
+from .reviewer import Reviewer, ReviewError
+from .ruleset import SURFACES, code_finding, load_rules
 from .state import safe_name, state_dir
 from .stdio_proxy import StdioProxy
 
@@ -76,6 +77,15 @@ def _scan(args: argparse.Namespace) -> int:
     text = args.file.read_text("utf-8") if args.file else sys.stdin.buffer.read().decode("utf-8")
     findings = scan_text(text, args.surface)
     rules = policy.load(args.policy)
+    if args.ai:
+        try:
+            review = Reviewer(args.ai, "http://127.0.0.1:11434", 120, 200_000).review(text)
+        except ReviewError as error:
+            print(f"agentguard: the AI reviewer {error}", file=sys.stderr)
+            return 2
+        print(f"AI reviewer: {'suspicious' if review.suspicious else 'safe'}. {review.explanation!a}")
+        if review.suspicious:
+            findings.append(code_finding("AG-AI-001", "prompt_injection", "medium", "The AI reviewer is suspicious"))
     for item in findings:
         print(f"{rules.action_for(item):6} {item.severity:6} {item.rule_id}  {item.reason}")
         if item.excerpt:
@@ -94,6 +104,8 @@ def _approvals(args: argparse.Namespace) -> int:
             print(f"{item['id']}  {item['server']}  {item['tool']!a}  expires {item['expires']}")
             for reason in item["why"]:
                 print(f"    {reason}")
+            if item.get("ai_note"):
+                print(f"    AI reviewer says (may be wrong): {item['ai_note']!a}")
             print(f"    content: {item['content'][:500]!a}")
         if not items:
             print("Nothing is waiting.")
@@ -171,6 +183,7 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("file", type=Path, nargs="?")
     scan.add_argument("--surface", choices=SURFACES, default="result")
     scan.add_argument("--policy", type=Path)
+    scan.add_argument("--ai", metavar="MODEL", help="also ask a local Ollama model, for example qwen3.5:2b")
     scan.set_defaults(handler=_scan)
 
     asks = commands.add_parser("approvals", help="answer waiting requests").add_subparsers(dest="what", required=True)
