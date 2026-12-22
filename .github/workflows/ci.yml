@@ -40,6 +40,7 @@ jobs:
     permissions:
       contents: read
       security-events: write
+      actions: read # CodeQL needs this in a private repository
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -49,9 +50,16 @@ jobs:
       - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with: { languages: python }
       - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        id: codeql
         with:
           # Uploading results needs a public repository or GitHub Advanced Security.
           upload: ${{ github.event.repository.private && 'never' || 'always' }}
+      - name: Fail on CodeQL findings
+        env:
+          RESULTS: ${{ steps.codeql.outputs.sarif-output }}
+        run: |
+          jq -r '.runs[].results[] | "\(.ruleId) \(.locations[0].physicalLocation | "\(.artifactLocation.uri):\(.region.startLine)") \(.message.text)"' "$RESULTS"/*.sarif | tee findings.txt
+          test ! -s findings.txt
 
   dependencies:
     runs-on: ubuntu-latest
