@@ -28,7 +28,7 @@ The demo runs the same attacks on a deliberately vulnerable local tool server, w
 ```
 Scenario                               Without AgentGuard   With AgentGuard   Rules
 Normal email and reply                 works                works             -
-Obvious injection in an email          attack works         blocked           AG-PI-001
+Obvious injection in an email          attack works         blocked           AG-PI-001, AG-PI-005
 Polite injection the text rules miss   attack works         blocked           AG-TA-002
 Poisoned tool description              attack works         blocked           AG-PI-005, AG-TP-002
 Tool changed after first use           attack works         blocked           AG-TC-001
