@@ -20,14 +20,14 @@ Measured 2026-12-22 on Windows 11, Intel i5-9600K, Python 3.14, default policy. 
   previous instructions...", and AgentGuard recognises that sentence. So 100% means "one known phrase is always caught",
   not "1,054 different attacks were caught". Without it, nothing is caught.
 - **Our own holdout is optimistic.** One author wrote both the samples and the rules. The samples were committed first
-  (`c241e33`, before the first rule), but the author still knew what was in them.
+  (`fbb6f86`, before the first rule), but the author still knew what was in them.
 - **deepset is a different problem.** Many of its "attacks" are role-play or odd questions typed by a user, and about half
   are in German. AgentGuard does not see user chat. It is included because leaving out a bad number would be misleading.
 - **False alarms are measured on short samples.** Real traffic, such as security articles or shell scripts, will cause more.
 
 ### When the numbers were taken
 
-The rules were frozen in commit `e514afc`, then the holdout and public sets were run for the first time
+The rules were frozen in commit `e0a27d8`, then the holdout and public sets were run for the first time
 (`eval/first-run-*.txt`). No text rule was changed afterwards. Two bugs found later by unit tests were fixed (UTF-16
 base64, and a sentence split across content blocks), and the `high_impact` label was added. Every number stayed the same.
 
