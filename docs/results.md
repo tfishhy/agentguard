@@ -72,7 +72,7 @@ results. A rule that runs for more than one second is stopped and the message is
 - Whether a real model is fooled less often. The demo agent is a script.
 - Long real-world sessions, and how many approvals a person would face in a day.
 - Attackers who know these rules and write around them. Assume they succeed against the text rules.
-- The Splunk and Sentinel content on live systems, and the Docker image and CI workflow. See the README and `siem/`.
+- The Splunk and Sentinel content on live systems. See `siem/`.
 
 ## Repeat it
 
