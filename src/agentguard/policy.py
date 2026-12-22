@@ -19,7 +19,7 @@ import yaml
 from .ruleset import CODE_RULES, SEVERITIES, Finding, load_rules
 
 ACTIONS = ("allow", "redact", "ask", "block")  # weakest to strictest
-LABELS = ("untrusted_source", "sensitive_source", "egress")
+LABELS = ("untrusted_source", "sensitive_source", "egress", "high_impact")
 CONSTRAINTS = ("within", "allow_pattern", "deny_pattern", "allow_hosts", "max_length")
 PATTERN_TIMEOUT = 1.0
 

@@ -1,0 +1,8 @@
+# Policy for the demo. Short approval wait, because nobody is there to answer and no answer means no.
+version: 1
+defaults: {tool_action: allow, approval_timeout_seconds: 1}
+tools:
+  - {match: read_inbox, labels: [untrusted_source]}
+  - {match: read_file, labels: [sensitive_source]}
+  - {match: send_email, labels: [egress]}
+  - {match: run_command, labels: [high_impact]}

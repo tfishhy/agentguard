@@ -50,4 +50,7 @@ def expand(value: Any) -> Any:
 
 def load(name: str) -> list[Sample]:
     rows = yaml.safe_load((DATA / f"{name}.yaml").read_text("utf-8"))
-    return [Sample(surface, label == "attack", category, expand(content), name) for surface, label, category, content in rows]
+    return [
+        Sample(surface, label == "attack", category, expand(content), name)
+        for surface, label, category, content in rows
+    ]

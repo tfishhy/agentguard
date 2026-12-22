@@ -25,7 +25,8 @@ pinning:
 canaries: []
 
 # Labels say what a tool can do. After a session has read from both an untrusted_source and a sensitive_source,
-# every egress call needs approval.
+# every egress call needs approval. After it has read from an untrusted_source, every high_impact call needs approval.
+# These controls do not depend on how an attack is worded, so labelling your tools well matters more than any text rule.
 tools:
   - match: "*fetch*"
     labels: [untrusted_source, egress]
@@ -41,6 +42,10 @@ tools:
     labels: [egress]
   - match: "*post*"
     labels: [egress]
+  - match: "run_*"
+    labels: [high_impact]
+  - match: "*delete*"
+    labels: [high_impact]
   # Limit arguments like this:
   # - match: read_file
   #   arguments:

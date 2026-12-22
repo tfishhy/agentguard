@@ -42,7 +42,8 @@ class PinStore:
         """Return same, approved, changed, new (added after the first full list) or first."""
         pinned = self.data["tools"].get(tool["name"])
         if pinned is None:
-            return "new" if self.data["complete"] else "first"
+            already_held = tool["name"] in self.data["held"]
+            return "new" if self.data["complete"] and not already_held else "first"
         if pinned["sha256"] != fingerprint(tool):
             return "changed"
         return "approved" if pinned["by"] == "user" else "same"

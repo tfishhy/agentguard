@@ -1,7 +1,7 @@
 """Measure detection and false alarms. Every sample goes through the real Firewall class with the default policy.
 
-    uv run python eval/run.py dev                 the tuning set, with every mistake listed
-    uv run --group eval python eval/run.py all --write    everything, and write docs/results-data.json
+uv run python eval/run.py dev                 the tuning set, with every mistake listed
+uv run --group eval python eval/run.py all --write    everything, and write docs/results-data.json
 """
 
 from __future__ import annotations
@@ -124,7 +124,9 @@ def main() -> None:
             f"{source:22}{'attack' if attack else 'benign':8}n={total:<5}stopped {stopped:>4} ({100 * stopped / total:5.1f}%)"
             f"  block {counts['block']}, ask {counts['ask']}, redact {counts['redact']}"
         )
-    print(f"time per message: median {statistics.median(times):.2f} ms, p95 {statistics.quantiles(times, n=20)[18]:.2f} ms")
+    print(
+        f"time per message: median {statistics.median(times):.2f} ms, p95 {statistics.quantiles(times, n=20)[18]:.2f} ms"
+    )
     if not args.quiet:
         for source, items in mistakes.items():
             for item in items[:40]:

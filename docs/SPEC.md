@@ -59,13 +59,14 @@ One Python package, two runtime dependencies (`PyYAML`, and `regex` because it s
 | Module | Job |
 |---|---|
 | `normalize.py` | Produce the views of a string to scan: cleaned, look-alikes folded, decoded |
-| `rules/*.yaml`, `rules.py` | Rule data and loader |
+| `rules/text.yaml`, `ruleset.py` | Rule data and loader |
 | `detect.py` | Run rules over text and return findings |
 | `secrets.py` | Find and redact secrets; remember hashes of ones seen |
 | `policy.py` | Load and strictly validate the policy; turn findings into one action |
 | `pins.py` | Tool fingerprints |
 | `approvals.py` | File-based approval queue |
 | `audit.py` | Redacted, hash-chained JSON logs |
+| `state.py` | State folder and safe file writes |
 | `firewall.py` | Protocol logic: one message in, one decision out. No I/O, so it is easy to test |
 | `stdio_proxy.py`, `http_proxy.py` | Transports |
 | `cli.py` | Commands |
@@ -98,10 +99,12 @@ assignments. In results they are redacted. In arguments they are treated as exfi
 ### 6.4 Taint
 Text rules can be reworded around, so there is a second control that does not read the attacker's words.
 
-- Values redacted or canary-matched in this session are remembered as hashes plus encoded forms. If one appears later in
+- Values redacted in this session, and canaries, are remembered in memory with their common encoded forms (never on disk). If one appears later in
   an argument, the call is blocked.
-- The policy labels tools `untrusted_source`, `sensitive_source` and `egress`. Once a session has used **both** an untrusted and a
+- The policy labels tools `untrusted_source`, `sensitive_source`, `egress` and `high_impact`. Once a session has used **both** an untrusted and a
   sensitive source, any `egress` call needs approval.
+- After an untrusted source alone, any `high_impact` call (run, delete, pay, unlock) needs approval. *Added after the
+  first evaluation, which showed that text rules miss every plainly worded InjecAgent attack.*
 
 This follows ATLAS mitigation AML.M0030, restricting tool use after untrusted data enters the context.
 

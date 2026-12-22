@@ -10,7 +10,7 @@ from typing import Any
 
 from . import secrets
 from .audit import AuditError, AuditLog
-from .detect import SCORE, scan_text, walk
+from .detect import SCORE, flatten, scan_text, walk
 from .normalize import views
 from .pins import PinStore
 from .policy import Policy, check_constraint, strictest
@@ -19,11 +19,13 @@ from .ruleset import Finding, code_finding
 Message = dict[str, Any]
 BLOCKED = -32010  # inside the range JSON-RPC and MCP leave to implementations
 INVALID = -32600
-_OPAQUE = {
-    "requestState",
-    "nextCursor",
-    "cursor",
-}  # the model never sees these; changing them would break the server
+_OPAQUE = frozenset(
+    {
+        "requestState",
+        "nextCursor",
+        "cursor",
+    }
+)  # the model never sees these; changing them would break the server
 _HANDSHAKE = ("initialize", "server/discover")
 
 
@@ -238,7 +240,7 @@ class Firewall:
 
         payload = {k: v for k, v in params.items() if k not in _OPAQUE and k != "_meta"}
         ignored = rules.ignore_rules | ({"AG-DA-007"} if method == "resources/read" else set())
-        findings = self._scan_arguments(payload, "egress" in rules.labels)
+        findings = self._scan_arguments(payload, rules.labels)
         checks += [(f, self.policy.action_for(f)) for f in findings if f.rule_id not in ignored]
         return self._settle(message, context, checks, "client_to_server", payload, message)
 
@@ -255,7 +257,7 @@ class Firewall:
             checks.append((finding, "block"))
         return checks
 
-    def _scan_arguments(self, payload: Any, egress: bool) -> list[Finding]:
+    def _scan_arguments(self, payload: Any, labels: frozenset[str] = frozenset()) -> list[Finding]:
         strings = list(walk(payload))
         prose = "\n".join(s for k, s in strings if k in self.policy.prose_fields)
         other = "\n".join(s for k, s in strings if k not in self.policy.prose_fields)
@@ -278,18 +280,22 @@ class Firewall:
             found["AG-EX-003"] = code_finding(
                 "AG-EX-003", "exfiltration", "high", f"Contains a secret ({', '.join(sorted(kinds))})"
             )
-        if egress and self.session.untrusted and self.session.sensitive:
+        if "egress" in labels and self.session.untrusted and self.session.sensitive:
             found["AG-TA-002"] = code_finding(
                 "AG-TA-002",
                 "taint",
                 "medium",
                 "Sends data out after this session read both untrusted and sensitive content",
             )
+        if "high_impact" in labels and self.session.untrusted:
+            found["AG-TA-004"] = code_finding(
+                "AG-TA-004", "taint", "medium", "High-impact action after this session read untrusted content"
+            )
         return list(found.values())
 
     def _client_response(self, message: Message) -> Decision:
         """Older protocol versions let a server ask the client something. The answer must not carry secrets."""
-        findings = self._scan_arguments(message.get("result", message.get("error")), egress=False)
+        findings = self._scan_arguments(message.get("result", message.get("error")))
         findings = [f for f in findings if f.category in ("exfiltration", "taint")]
         action = "block" if any(self.policy.action_for(f) != "allow" for f in findings) else "allow"
         self._log_decision("client_response", action, findings, "client_to_server", "(client response)", None, message)
@@ -328,8 +334,7 @@ class Firewall:
         return self._settle(message, context, checks, "server_to_client", body, redacted)
 
     def _scan_result(self, body: Any) -> tuple[list[Finding], Any]:
-        strings = [s for k, s in walk(body) if k not in _OPAQUE]
-        findings = scan_text("\n".join(strings), "result")
+        findings = scan_text(flatten(body, _OPAQUE), "result")
         kinds: set[str] = set()
 
         def redact(value: Any, key: str = "") -> Any:
@@ -413,9 +418,10 @@ class Firewall:
             checks.append((finding, self.policy.on_new_tool))
         if status != "approved":  # a person already reviewed this exact version
             ignored = self.policy.for_tool(tool["name"]).ignore_rules
-            text = "\n".join(s for _, s in walk(tool))
             checks += [
-                (f, self.policy.action_for(f)) for f in scan_text(text, "description") if f.rule_id not in ignored
+                (f, self.policy.action_for(f))
+                for f in scan_text(flatten(tool), "description")
+                if f.rule_id not in ignored
             ]
         findings = [f for f, _ in checks]
         action = strictest([a for _, a in checks])

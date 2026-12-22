@@ -61,13 +61,12 @@ def count_zero_width(text: str) -> int:
 
 
 def _printable(data: bytes) -> str | None:
+    # UTF-16 text (what PowerShell's -EncodedCommand uses) is also valid UTF-8, full of zero bytes, so test for it first.
+    encoding = "utf-16-le" if data[1::2].count(0) > len(data) // 4 else "utf-8"
     try:
-        text = data.decode("utf-8")
+        text = data.decode(encoding)
     except UnicodeDecodeError:
-        try:
-            text = data.decode("utf-16-le") if data[1::2].count(0) > len(data) // 4 else None
-        except UnicodeDecodeError:
-            return None
+        return None
     if not text or sum(c.isprintable() or c in "\r\n\t" for c in text) < 0.95 * len(text):
         return None
     return text

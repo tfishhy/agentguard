@@ -58,6 +58,7 @@ CODE_RULES: dict[str, dict] = {
     "AG-TA-001": {"llm": "LLM02:2025", "mcp": "MCP10:2025", "atlas": "AML.T0086", "attack": "T1567"},
     "AG-TA-002": {"llm": "LLM06:2025", "mcp": "MCP10:2025", "atlas": "AML.T0086", "attack": "T1567"},
     "AG-TA-003": {"llm": "LLM02:2025", "mcp": "MCP10:2025", "atlas": "AML.T0086", "attack": "T1567"},
+    "AG-TA-004": {"llm": "LLM06:2025", "mcp": "MCP06:2025", "atlas": "AML.T0053"},
     "AG-TC-001": {"llm": "LLM03:2025", "mcp": "MCP03:2025", "atlas": "AML.T0109"},
     "AG-TC-002": {"llm": "LLM03:2025", "mcp": "MCP03:2025", "atlas": "AML.T0109"},
     "AG-TC-003": {"llm": "LLM03:2025", "mcp": "MCP03:2025", "atlas": "AML.T0110"},

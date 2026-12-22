@@ -38,6 +38,19 @@ def walk(value: Any, key: str = "") -> Iterator[tuple[str, str]]:
             yield from walk(item, key)
 
 
+def flatten(value: Any, skip: frozenset[str] = frozenset()) -> str:
+    """Join a JSON value into one text to scan.
+
+    Text blocks come first and next to each other, so a sentence split over several blocks is still read as one.
+    Field names and other values follow; left in place they would sit in the middle of that sentence.
+    """
+    blocks, other = [], []
+    for key, text in walk(value):
+        if key not in skip:
+            (blocks if key == "text" else other).append(text)
+    return "\n".join(blocks + other)
+
+
 def _excerpt(pattern: regex.Pattern, view: View) -> str:
     """Return the matched text with secrets removed. Redaction runs first so a secret can never be cut in half."""
     safe, _ = secrets.redact(view.text)
