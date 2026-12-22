@@ -79,11 +79,30 @@ def _no_constant(name: str) -> None:
     raise ProtocolError(f"{name} is not valid JSON")
 
 
+MAX_DEPTH = 100
+
+
+def _check_depth(message: Any) -> None:
+    """Python's own nesting limit differs between versions and systems, so set one here."""
+    level = [message]
+    for _ in range(MAX_DEPTH):
+        level = [
+            child
+            for item in level
+            if isinstance(item, dict | list)
+            for child in (item.values() if isinstance(item, dict) else item)
+        ]
+        if not level:
+            return
+    raise ProtocolError(f"message is nested more than {MAX_DEPTH} levels deep")
+
+
 def parse(raw: bytes, limit: int) -> Message:
     if len(raw) > limit:
         raise ProtocolError(f"message is larger than {limit} bytes")
     try:
         message = json.loads(raw.decode("utf-8"), object_pairs_hook=_no_duplicates, parse_constant=_no_constant)
+        _check_depth(message)
         json.dumps(message, allow_nan=False)  # catches numbers such as 1e999
     except ProtocolError:
         raise

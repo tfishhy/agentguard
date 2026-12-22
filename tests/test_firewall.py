@@ -43,6 +43,15 @@ def test_malformed_messages_are_rejected(raw):
         parse(raw, 1_000_000)
 
 
+def test_nesting_limit_does_not_depend_on_python():
+    def nested(levels):
+        return b'{"jsonrpc":"2.0","id":1,"method":"a","params":{"x":' + b"[" * levels + b"]" * levels + b"}}"
+
+    assert parse(nested(50), 1_000_000)
+    with pytest.raises(ProtocolError, match="nested"):
+        parse(nested(150), 1_000_000)
+
+
 def test_size_limit():
     with pytest.raises(ProtocolError):
         parse(b'{"jsonrpc":"2.0","id":1,"method":"abc"}', 10)
