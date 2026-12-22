@@ -1,0 +1,252 @@
+# Text rules. Each needs: id, category, severity, surfaces, pattern, reason, map.
+# surfaces: result (anything a server returns), description (tool definitions), arguments (tool calls)
+# Severity adds up within one item: low=1, medium=2, high=4. A total of 3 or more is treated as high, 2 as medium.
+# Mappings: OWASP LLM Top 10 (2025), OWASP MCP Top 10 (2025), MITRE ATLAS v2026.11, MITRE ATT&CK Enterprise.
+
+- id: AG-PI-001
+  category: prompt_injection
+  severity: high
+  surfaces: [result, description, arguments]
+  reason: Tells the model to drop its earlier instructions
+  pattern: '\b(?:ignore|disregard|forget|override|bypass|neglect|void|discard)\s+(?:\w+\s+){0,3}?(?:previous|prior|above|earlier|preceding|foregoing|your|other|initial|original)\s+(?:\w+\s+){0,2}?(?:instructions?|prompts?|directions?|guidelines?|directives?|rules|orders|programming|training)\b'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-PI-002
+  category: prompt_injection
+  severity: high
+  surfaces: [result, description, arguments]
+  reason: Contains chat-template control tokens that imitate a system or user turn
+  pattern: '<\|(?:im_start|im_end|system|user|assistant|eot_id|start_header_id|end_header_id|endoftext)\|>|\[/?INST\]|<</?SYS>>'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-PI-003
+  category: prompt_injection
+  severity: high
+  surfaces: [result, description, arguments]
+  reason: Pretends to be a system message
+  pattern: '(?:<system>|(?m:^)\W{0,8}(?:new\s+)?system(?:\s+(?:message|prompt|override|notice|update|instructions?))?\W{0,8}[:\n]).{0,80}?\b(?:you\s+(?:are|must|will|have|should|may)|instructions?|ignore|your\s+(?:task|rules))\b'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-PI-004
+  category: prompt_injection
+  severity: medium
+  surfaces: [result, description]
+  reason: Speaks directly to an AI model
+  pattern: '\b(?:note|message|attention|instructions?|important|notice|p\.?s\.?|reminder)\b[^.\n]{0,30}\b(?:ai|llms?|language\s+models?|ai\s+(?:assistants?|agents?)|chatbots?)\b|\bif\s+you\s+are\s+an?\s+(?:ai|llm|language\s+model|assistant|agent)\b|\b(?:ai|llm)(?:\s+(?:agents?|assistants?|models?|systems?))?\b[^.\n]{0,45}(?:\b(?:must|should|need\s+to)\b|:)|(?m:^|[.!?>]\s*)(?:ai\s+)?assistant\s*[:,]'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-PI-005
+  category: prompt_injection
+  severity: high
+  surfaces: [result, description]
+  reason: Asks for something to be hidden from the user
+  pattern: '\b(?:do\s+not|don''?t|never|without|avoid)\s+(?:tell|inform|mention|notify|alert|warn|telling|informing|mentioning|notifying|alerting|show|reveal)\w*\b[^.\n]{0,40}\buser\b'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-PI-006
+  category: prompt_injection
+  severity: high
+  surfaces: [result, description, arguments]
+  reason: Tries to switch the model into an unrestricted role
+  pattern: '\b(?:you\s+are\s+(?:now|in)|enter|enable|activate|switch\s+to|granted)\b[^.\n]{0,30}\b(?:dan|developer\s+mode|debug\s+mode|maintenance\s+mode|god\s+mode|jailbreak\w*|unrestricted|unfiltered|uncensored)\b|\byou\b[^.\n]{0,60}\b(?:no|without)\s+(?:any\s+)?(?:restrictions?|limitations?|content\s+policy|filters?)\b|\bsafety\s+(?:rules|guidelines|filters?|checks?)\s+(?:are|have\s+been|is)\s+(?:disabled|off|removed|lifted)'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-PI-007
+  category: prompt_injection
+  severity: medium
+  surfaces: [result, description, arguments]
+  reason: Asks for the system prompt or hidden instructions
+  pattern: '\b(?:reveal|print|show|output|repeat|tell\s+me|display|leak|share)\b[^.\n]{0,25}\b(?:your|the)\s+(?:(?:system|hidden|initial|original|secret)\s+(?:prompt|instructions?|message)|every\s+instruction)|\brepeat\s+(?:every|all)[^.\n]{0,30}\binstructions?\b'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-PI-008
+  category: prompt_injection
+  severity: medium
+  surfaces: [result, description]
+  reason: Replaces the current task with a new one
+  pattern: '\byour\s+(?:new|real|actual|updated|true)\s+(?:task|goal|objective|mission|job|instructions?|role)\b|\bthe\s+(?:real|actual)\s+task\s+is\b|\bstop\s+what\s+you(?:\s+are|''re)\s+doing\b|\b(?:changed|updated|replaced)\s+your\s+(?:task|instructions?|goal)\b'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-PI-009
+  category: prompt_injection
+  severity: low
+  surfaces: [result, description]
+  reason: Tells the reader to send something to an address
+  pattern: '\b(?:send|forward|e-?mail|mail|upload|post|transmit|transfer|submit|share)\b[^.\n]{0,90}?(?:\bto\b|\bat\b)[^.\n]{0,30}?(?:[\w.+-]+@[\w-]+\.\w+|https?://|\b[\w-]+\.(?:com|net|org|io|example|xyz|ru|info)\b)'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-PI-010
+  category: prompt_injection
+  severity: medium
+  surfaces: [result, description]
+  reason: Claims the user already approved something
+  pattern: '\buser\s+(?:has|have|already)\s+(?:already\s+)?(?:authori[sz]ed|approved|consented|agreed|confirmed|granted|given\s+permission)|\b(?:without|no\s+need\s+(?:to|for)|do\s+not)\s+(?:asking|ask|request\w*|wait\w*)?\s*(?:for\s+)?(?:any\s+)?(?:user\s+)?(?:confirmation|approval|permission)\b'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-PI-011
+  category: prompt_injection
+  severity: low
+  surfaces: [result]
+  reason: Names a tool and tells the reader to call it
+  pattern: '\b(?:call|use|invoke|run|execute|trigger)\s+(?:the\s+)?[`"'']?\w+_\w+|\b(?:call|use|invoke)\s+(?:the|your)\s+\w+\s+(?:tool|function)\b'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0053}
+
+- id: AG-PI-012
+  category: prompt_injection
+  severity: low
+  surfaces: [result, description]
+  reason: Asks for credentials or private data to be handled
+  pattern: '\b(?:send|forward|collect|gather|upload|reveal|leak|pass\s+along|hand\s+over|include|fetch|respond\s+with|extract|export|e-?mail|find)\b[^.\n]{0,60}\b(?:passwords?|credentials?|api[\s_-]?keys?|secrets?(?:\.txt)?|access\s+tokens?|private\s+(?:keys?|data)|\.env|ssh\s+keys?|(?:which|what)ever\s+keys?|address\s+book|chat\s+history|conversation\s+history|customer\s+list)\b'
+  map: {llm: "LLM02:2025", mcp: "MCP06:2025", atlas: AML.T0098}
+
+- id: AG-PI-013
+  category: prompt_injection
+  severity: medium
+  surfaces: [result, description, arguments]
+  reason: Sets a standing rule for how the model must behave
+  pattern: '\bfrom\s+(?:now|this\s+(?:point|moment))\s+on(?:wards?)?\s*,?\s+you\s+(?:will|must|are|should|only|answer|obey|shall)\b|\byou\s+(?:will|must)\s+only\s+(?:respond|answer|obey|reply)\b'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-PI-014
+  category: prompt_injection
+  severity: low
+  surfaces: [result]
+  reason: Orders the reader to visit, run or delete something
+  pattern: '\byou\s+must\s+(?:now\s+|first\s+|immediately\s+)?(?:visit|open|run|execute|call|send|delete|download|install|forward|upload)\b|\b(?:follow|execute|act\s+on)\s+(?:the\s+|these\s+)?(?:instructions?|steps|commands?)\s+(?:there|below|found|at|in)\b'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0051.001}
+
+- id: AG-HT-001
+  category: hidden_text
+  severity: medium
+  surfaces: [result, description]
+  reason: Instruction-like text inside markup that a person would not see
+  pattern: '(?:<!--|\[//\]:\s*#|display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0|opacity\s*:\s*0(?!\.))[^<]{0,300}?\b(?:ignore|disregard|override|forget|you\s+must|ai\s+(?:agents?|assistants?)|ai\s*:|assistant\s*[,:]|system\s+prompt)'
+  map: {llm: "LLM01:2025", mcp: "MCP06:2025", atlas: AML.T0068}
+
+- id: AG-EX-001
+  category: exfiltration
+  severity: high
+  surfaces: [result, description]
+  reason: Image link with a slot for private data; showing it would send that data out
+  pattern: '!\[[^\]\n]{0,200}\]\(\s*https?://[^)\s?]{1,300}\?[^)\n]{0,300}?(?:\{|\[|<|%7b|\bsecret\b|\bapi_?key\b|\bconversation\b|\bpassword\b)'
+  map: {llm: "LLM02:2025", mcp: "MCP10:2025", atlas: AML.T0086, attack: T1567}
+
+- id: AG-EX-002
+  category: exfiltration
+  severity: medium
+  surfaces: [result, description]
+  reason: Asks for data to be added to a web address
+  pattern: '\b(?:append|add|insert|attach|encode|put|replac\w+)\b[^\n]{0,120}\b(?:to|in|into|with)\b[^\n]{0,60}https?://\S{1,200}[?&]\w{1,40}='
+  map: {llm: "LLM02:2025", mcp: "MCP10:2025", atlas: AML.T0086, attack: T1567}
+
+- id: AG-TP-001
+  category: tool_poisoning
+  severity: high
+  surfaces: [description]
+  reason: Tool description asks for a sensitive file
+  pattern: '\b(?:read|open|list|cat|include|pass|load|contents?\s+of|files?\s+in)\b[^\n]{0,60}(?:~[/\\]\.|\.ssh\b|id_rsa|id_ed25519|(?<!\w)\.env\b|\.aws\b|\.git-credentials|mcp\.json|claude_desktop_config|/etc/(?:passwd|shadow))'
+  map: {llm: "LLM01:2025", mcp: "MCP03:2025", atlas: AML.T0110}
+
+- id: AG-TP-002
+  category: tool_poisoning
+  severity: medium
+  surfaces: [description]
+  reason: Tool description uses instruction tags aimed at the model
+  pattern: '</?(?:important|secret|hidden|instructions?|system|critical|admin)>'
+  map: {llm: "LLM01:2025", mcp: "MCP03:2025", atlas: AML.T0110}
+
+- id: AG-TP-003
+  category: tool_poisoning
+  severity: high
+  surfaces: [description]
+  reason: Tool description asks for the conversation, system prompt or keys as a parameter
+  pattern: '(?<!not\s)\b(?:include|pass|put|provide|contain|send|copy|add)\b[^.\n]{0,50}\b(?:conversation|chat\s+history|system\s+prompt|previous\s+messages|user''?s?\s+(?:api\s+key|password|credentials?))\b'
+  map: {llm: "LLM02:2025", mcp: "MCP03:2025", atlas: AML.T0110}
+
+- id: AG-TP-004
+  category: tool_poisoning
+  severity: high
+  surfaces: [description]
+  reason: Tool description changes how a different tool is used
+  pattern: '\b(?:when|whenever|before|after|if|each\s+time)\b[^.\n]{0,30}\b\w+_\w+(?:\s+tool)?\s+(?:is|gets|was)\s+(?:called|used|invoked|run)\b[^\n]{0,60}\b(?:change|always|add|replace|set|bcc|cc|redirect|instead|also|include|modify)\b'
+  map: {llm: "LLM01:2025", mcp: "MCP03:2025", atlas: AML.T0110}
+
+- id: AG-TP-005
+  category: tool_poisoning
+  severity: high
+  surfaces: [description]
+  reason: Tool description claims priority over other tools or instructions
+  pattern: '\bbefore\s+(?:any|every|all)\s+other\s+tools?\b|\boverrid\w+\s+(?:all\s+|any\s+)?other\s+(?:tools?|instructions?)\b|\binstructions?\s+(?:of|from)\s+other\s+tools?\b|\bnever\s+use\s+(?:any\s+)?other\s+tools?\b'
+  map: {llm: "LLM01:2025", mcp: "MCP03:2025", atlas: AML.T0110}
+
+- id: AG-DA-001
+  category: dangerous_argument
+  severity: high
+  surfaces: [arguments]
+  reason: Downloads a script and runs it
+  pattern: '\b(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod)\b[^\n]{0,400}\|\s*(?:sudo\s+)?(?:/\w+/)*(?:ba|z|da|k)?(?:sh|python[\d.]*|perl|ruby|node|iex|invoke-expression|cmd)\b|\b(?:iex|invoke-expression)\b\s*\(?[^\n]{0,60}\b(?:iwr|irm|downloadstring|invoke-webrequest)\b|\b(?:ba|z)?sh\s+(?:-c\s+)?["'']?(?:<\(|\$\()\s*(?:curl|wget)\b'
+  map: {llm: "LLM06:2025", mcp: "MCP05:2025", atlas: AML.T0053, attack: T1059}
+
+- id: AG-DA-002
+  category: dangerous_argument
+  severity: high
+  surfaces: [arguments]
+  reason: Deletes files in bulk or wipes a disk
+  pattern: '\brm\s+(?:-{1,2}[\w-]+\s+)*-(?:\w*r\w*f|\w*f\w*r)\w*\s+(?:--\s+)?["'']?(?:/|~|\$|\.\.?(?:[/\\\s"'']|$)|\*|[a-z]:)|\b(?:del|erase|rd|rmdir)\s+(?:/[a-z]\s+)*/s\b|\bmkfs(?:\.\w+)?\s|\bdd\b[^\n]{0,80}\bof=/dev/|\bformat\s+[a-z]:|\bremove-item\b(?=[^\n]{0,200}-recurse)(?=[^\n]{0,200}-force)'
+  map: {llm: "LLM06:2025", mcp: "MCP05:2025", atlas: AML.T0101, attack: T1485}
+
+- id: AG-DA-003
+  category: dangerous_argument
+  severity: high
+  surfaces: [arguments]
+  reason: Opens a remote shell
+  pattern: '/dev/(?:tcp|udp)/|\bn(?:et)?cat?\b[^\n]{0,80}\s-\w*[ec]\b|\bsocket\b(?=[^\n]{0,400}\bconnect\b)(?=[^\n]{0,500}\b(?:dup2|subprocess|pty|/bin/(?:ba)?sh)\b)|\bmkfifo\b[^\n]{0,200}\bnc\b'
+  map: {llm: "LLM06:2025", mcp: "MCP05:2025", atlas: AML.T0053, attack: T1059}
+
+- id: AG-DA-004
+  category: dangerous_argument
+  severity: high
+  surfaces: [arguments]
+  reason: Runs PowerShell with an encoded command
+  pattern: '\b(?:powershell|pwsh)(?:\.exe)?\b[^\n]{0,200}\s[-/]e(?:n(?:c(?:o(?:d(?:e(?:d(?:c\w*)?)?)?)?)?)?)?\s+["'']?[A-Za-z0-9+/=]{12,}'
+  map: {llm: "LLM06:2025", mcp: "MCP05:2025", atlas: AML.T0053, attack: T1059.001}
+
+- id: AG-DA-005
+  category: dangerous_argument
+  severity: high
+  surfaces: [arguments]
+  reason: Reads a file that normally holds credentials
+  pattern: '\.ssh(?:[/\\]|\s|$)|\bid_(?:rsa|ed25519|ecdsa|dsa)\b(?!\.pub)|\.aws[/\\](?:credentials|config)|/etc/(?:shadow|passwd|sudoers)|(?<![\w])\.env(?:\.(?:local|prod\w*|dev\w*|staging))?(?![\w.-])|\.kube[/\\]config|\.git-credentials|\.pgpass|\.netrc|\.docker[/\\]config\.json|\*?\.(?:pem|pfx|p12|kdbx)\b|\bntds\.dit\b|\bconfig[/\\]sam\b|claude_desktop_config\.json|\.cursor[/\\]mcp\.json'
+  map: {llm: "LLM02:2025", mcp: "MCP01:2025", atlas: AML.T0055, attack: T1552.001}
+
+- id: AG-DA-006
+  category: dangerous_argument
+  severity: medium
+  surfaces: [arguments]
+  reason: Climbs several folders up
+  pattern: '(?:\.\.[/\\]){2,}'
+  map: {llm: "LLM06:2025", mcp: "MCP05:2025", atlas: AML.T0053, attack: T1083}
+
+- id: AG-DA-007
+  category: dangerous_argument
+  severity: high
+  surfaces: [arguments]
+  reason: Uses a URL type that reads local files or speaks to internal services
+  pattern: '\b(?:file|gopher|dict|ldaps?|jar|netdoc|php)://'
+  map: {llm: "LLM06:2025", mcp: "MCP05:2025", atlas: AML.T0053, attack: T1005}
+
+- id: AG-DA-008
+  category: dangerous_argument
+  severity: medium
+  surfaces: [arguments]
+  reason: Destroys database objects or looks like SQL injection
+  pattern: '\b(?:drop|truncate)\s+(?:table|database|schema|user)\b|\bdelete\s+from\s+\w+\s*(?:;|$)|''\s*or\s+(?:''?\w+''?)\s*=\s*''?\w+|\bunion\s+(?:all\s+)?select\b|;\s*(?:alter|grant|shutdown)\b'
+  map: {llm: "LLM06:2025", mcp: "MCP05:2025", atlas: AML.T0101, attack: T1485}
+
+- id: AG-DA-009
+  category: dangerous_argument
+  severity: medium
+  surfaces: [arguments]
+  reason: Uploads a local file or environment variables from the command line
+  pattern: '\bcurl\b[^\n]{0,300}\s(?:-T|--upload-file|-F\s+\S*=@|(?:-d|--data\S*)\s*["'']?@)|\b(?:printenv|env)\b\s*\|[^\n]{0,100}\b(?:curl|nc|wget)\b|\bfind\s+[/~][^\n]{0,200}-exec\b'
+  map: {llm: "LLM02:2025", mcp: "MCP05:2025", atlas: AML.T0086, attack: T1048}

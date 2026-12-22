@@ -1,0 +1,3 @@
+"""AgentGuard: a local firewall between an AI agent and its MCP tools."""
+
+__version__ = "0.1.0"

@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentguard-mcp"
+version = "0.1.0"
+description = "A local firewall for AI agents: inspects MCP traffic for prompt injection, tool poisoning and data theft."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "tfishhy" }]
+dependencies = [
+  "PyYAML>=6.0.2",
+  "regex>=2024.11.6", # match timeouts, which the standard library does not have
+]
+
+[project.scripts]
+agentguard = "agentguard.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-cov>=5", "pytest-xdist>=3.6", "ruff>=0.8", "mcp>=2.4,<3"]
+eval = ["pyarrow>=18"]
+siem = ["sigma-cli>=1.0", "pysigma-backend-splunk", "pysigma-backend-kusto", "pysigma-backend-sqlite"]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentguard"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+src = ["src"]
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "C4", "SIM"]
+ignore = ["E501"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+"eval/*" = ["S"]
+"demo/*" = ["S"]

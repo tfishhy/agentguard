@@ -1,0 +1,50 @@
+# AgentGuard policy. Check it with: agentguard policy check <file>
+version: 1
+mode: enforce                 # enforce, or monitor (log what would happen, change nothing)
+
+defaults:
+  tool_action: allow          # for tools with no entry below: allow, ask or block
+  approval_timeout_seconds: 60  # no answer counts as no
+  max_message_bytes: 4000000
+
+# What to do for each kind of finding. "ask" waits for: agentguard approvals approve <id>
+detections:
+  prompt_injection:   {high: block, medium: ask, low: allow}
+  hidden_text:        {high: block, medium: ask, low: allow}
+  tool_poisoning:     {high: block, medium: block, low: allow}
+  exfiltration:       {high: block, medium: ask, low: allow}
+  dangerous_argument: {high: block, medium: ask, low: allow}
+  taint:              {high: block, medium: ask, low: allow}
+  secret:             {high: redact, medium: redact, low: redact}   # secrets inside results
+
+pinning:
+  on_changed_tool: block      # a tool that changed since it was first seen
+  on_new_tool: allow          # a tool added later; always logged
+
+# Fake secrets you plant in files. They should never leave, so any call containing one is blocked.
+canaries: []
+
+# Labels say what a tool can do. After a session has read from both an untrusted_source and a sensitive_source,
+# every egress call needs approval.
+tools:
+  - match: "*fetch*"
+    labels: [untrusted_source, egress]
+  - match: "*search*"
+    labels: [untrusted_source]
+  - match: "*inbox*"
+    labels: [untrusted_source]
+  - match: "read_email*"
+    labels: [untrusted_source]
+  - match: "read_*"
+    labels: [sensitive_source]
+  - match: "send_*"
+    labels: [egress]
+  - match: "*post*"
+    labels: [egress]
+  # Limit arguments like this:
+  # - match: read_file
+  #   arguments:
+  #     path: {within: ["./workspace"]}
+  # - match: fetch_url
+  #   arguments:
+  #     url: {allow_hosts: ["docs.example.com", "*.wikipedia.org"]}
