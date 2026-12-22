@@ -28,7 +28,10 @@ def _firewall(args: argparse.Namespace) -> tuple[Firewall, ApprovalQueue]:
     log_path = args.log or home / "logs" / f"{args.name}.jsonl"
     log = audit.AuditLog(log_path, args.name)
     log.write("started", reason=f"Policy {args.policy or 'built-in default'}, mode {rules.mode}")
-    return Firewall(rules, PinStore(home, args.name), log), ApprovalQueue(home)
+    firewall = Firewall(rules, PinStore(home, args.name), log)
+    if firewall.reviewer:
+        firewall.reviewer.warm_up()
+    return firewall, ApprovalQueue(home)
 
 
 def _run(args: argparse.Namespace) -> int:

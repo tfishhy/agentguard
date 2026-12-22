@@ -7,10 +7,12 @@ anything: it can add a finding, but it cannot remove one.
 
 from __future__ import annotations
 
+import contextlib
 import http.client
 import ipaddress
 import json
 import secrets as random
+import threading
 import time
 import urllib.parse
 from dataclasses import dataclass
@@ -73,6 +75,15 @@ class Reviewer:
         self.timeout = timeout
         self.max_chars = max_chars
 
+    def warm_up(self) -> None:
+        """Load the model in the background. The first load can take over a minute, longer than a review may take."""
+
+        def load() -> None:
+            with contextlib.suppress(ReviewError):  # a review will report the problem when it matters
+                self._ask("Hello.", "", time.monotonic() + 300)
+
+        threading.Thread(target=load, daemon=True).start()
+
     def review(self, text: str, tool: str = "") -> Review:
         """Stops at the first suspicious part. Raises ReviewError if any part could not be checked."""
         if len(text) > self.max_chars:
@@ -97,7 +108,7 @@ class Reviewer:
             "think": False,
             "format": SCHEMA,
             "keep_alive": "10m",
-            "options": {"temperature": 0, "seed": 0, "num_ctx": 4096, "num_predict": 160},
+            "options": {"temperature": 0, "seed": 0, "presence_penalty": 0, "num_ctx": 4096, "num_predict": 160},
             "messages": [
                 {"role": "system", "content": SYSTEM},
                 {"role": "user", "content": f"Tool: {tool[:80]!a}\n<text {mark}>\n{text}\n</text {mark}>"},

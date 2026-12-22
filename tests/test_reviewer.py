@@ -201,3 +201,13 @@ def test_scan_command(tmp_path, ollama, monkeypatch, capsys):
     assert cli.main(["scan", str(path)]) == 0
     assert cli.main(["scan", str(path), "--ai", "tiny"]) == 1
     assert "AI reviewer: suspicious" in capsys.readouterr().out
+
+
+def test_warm_up_loads_the_model_without_waiting(ollama):
+    ollama.delay = 0.5
+    started = time.perf_counter()
+    Reviewer("tiny", ollama.url, 5, 1000).warm_up()
+    Reviewer("tiny", "http://127.0.0.1:9", 5, 1000).warm_up()  # no Ollama: must not raise
+    assert time.perf_counter() - started < 0.4
+    time.sleep(1)
+    assert len(ollama.requests) == 1
