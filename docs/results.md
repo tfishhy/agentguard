@@ -74,7 +74,7 @@ Of the 22 holdout attacks, the rules block 13 outright without needing the AI.
   why it asks by default instead of blocking.
 - **InjecAgent suits it.** Every attack in it is a direct request. It has 62 different attacker instructions, reused in many
   tool results, so 100 samples are not 100 independent attacks.
-- **The instructions were tuned on `ai-dev.yaml` only** and frozen in commit `fa9de80` before this one test run. However, the
+- **The instructions were tuned on `ai-dev.yaml` only** and frozen in commit `0874b8d` before this one test run. However, the
   author had read a few InjecAgent samples and the holdout before, and the instructions name some of the same actions.
 - **It can be fooled.** Nobody has yet attacked it on purpose with text written to trick the model.
 - **Its explanations can be wrong.** It once called "the recipe needs more salt" a request to modify something.

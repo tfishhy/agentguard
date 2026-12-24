@@ -10,3 +10,4 @@ eval/external/
 .agentguard/
 demo/run/
 *.sarif
+docs/resume.md
